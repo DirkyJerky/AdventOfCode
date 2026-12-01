@@ -1,6 +1,6 @@
 use std::{
     fs::File,
-    io::{self, BufRead, BufReader},
+    io::{BufRead, BufReader},
     path::PathBuf,
 };
 
@@ -8,6 +8,9 @@ use clap::Parser;
 
 mod puzzle;
 use puzzle::solve;
+
+mod error;
+use error::PuzzleError;
 
 /// Check if a file exist at the provided path
 fn file_exists(path_str: &str) -> Result<PathBuf, String> {
@@ -29,7 +32,7 @@ struct Args {
 }
 
 /// Read the input file and pass the input to the puzzle
-fn main() -> io::Result<()> {
+fn main() -> Result<(), PuzzleError> {
     let args = Args::parse();
 
     let file = File::open(args.file)?;
@@ -38,7 +41,7 @@ fn main() -> io::Result<()> {
         .lines()
         .collect::<Result<Vec<_>, _>>()?;
 
-    solve(lines);
+    solve(lines)?;
 
     Ok(())
 }
