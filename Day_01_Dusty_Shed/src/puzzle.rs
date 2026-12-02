@@ -31,7 +31,8 @@ impl Ord for Frequencies {
 
 /// Solve the puzzle!
 ///
-/// Part 1:  Collect all the values into a frequency map, and return the 3 greatest values multiplied together
+/// Part 1:  Collect all the values into a frequency map, and return the 3 most frequent values multiplied together
+/// Part 2:  Do the same for the 3 least frequent values
 pub(crate) fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
     let numbers: Vec<u32> = input
         .into_iter()
