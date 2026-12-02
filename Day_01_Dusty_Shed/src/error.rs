@@ -4,8 +4,10 @@ use thiserror::Error;
 
 #[derive(Error, Debug)]
 pub enum PuzzleError {
-    #[error("input error")]
-    InptuError(#[from] io::Error),
+    #[error("io error")]
+    IOError(#[from] io::Error),
     #[error("not an integer")]
     NotAnInteger(#[from] ParseIntError),
+    #[error("{0}")]
+    Invalid(String),
 }
