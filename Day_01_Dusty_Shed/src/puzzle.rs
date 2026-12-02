@@ -58,23 +58,44 @@ pub(crate) fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
 
     let three_most_common = frequencies.iter().rev().take(3).collect::<Vec<_>>();
 
-    let [first, second, third] = three_most_common.as_slice() else {
+    let [first_common, second_common, third_common] = three_most_common.as_slice() else {
         return Err(Invalid(format!(
             "Expected 3 or more distinct input values, found {}",
             frequencies.len()
         )));
     };
 
-    let first = first.value as u64;
-    let second = second.value as u64;
-    let third = third.value as u64;
+    let first_common = first_common.value as u64;
+    let second_common = second_common.value as u64;
+    let third_common = third_common.value as u64;
 
     println!(
         "Three most common ids are {}, {}, and {}.  Mulitplied together, equals {}",
-        first,
-        second,
-        third,
-        first * second * third
+        first_common,
+        second_common,
+        third_common,
+        first_common * second_common * third_common
+    );
+
+    let three_least_common = frequencies.iter().take(3).collect::<Vec<_>>();
+
+    let [first_uncommon, second_uncommon, third_uncommon] = three_least_common.as_slice() else {
+        return Err(Invalid(format!(
+            "Expected 3 or more distinct input values, found {}",
+            frequencies.len()
+        )));
+    };
+
+    let first_uncommon = first_uncommon.value as u64;
+    let second_uncommon = second_uncommon.value as u64;
+    let third_uncommon = third_uncommon.value as u64;
+
+    println!(
+        "Three most uncommon ids are {}, {}, and {}.  Mulitplied together, equals {}",
+        first_uncommon,
+        second_uncommon,
+        third_uncommon,
+        first_uncommon * second_uncommon * third_uncommon
     );
 
     Ok(())
