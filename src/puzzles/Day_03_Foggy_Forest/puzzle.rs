@@ -7,5 +7,9 @@ pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
 
     println!("Number of squares: {num_squares}");
 
+    let num_rotated_squares = repr.num_rotated_squares();
+
+    println!("Number of rotated squares: {num_rotated_squares}");
+
     Ok(())
 }
