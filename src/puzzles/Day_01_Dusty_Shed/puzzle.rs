@@ -1,39 +1,14 @@
 use std::collections::HashMap;
 
-use crate::error::PuzzleError::{self, Invalid};
+use super::frequencies::Frequencies;
 
-/// A frequency bucket, with ordering and equality based on the `count` and not the `value`
-#[derive(Clone, Copy, Hash)]
-struct Frequencies {
-    value: u32,
-    count: usize,
-}
-
-impl PartialEq for Frequencies {
-    fn eq(&self, other: &Self) -> bool {
-        self.count == other.count
-    }
-}
-
-impl Eq for Frequencies {}
-
-impl PartialOrd for Frequencies {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for Frequencies {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.count.cmp(&other.count)
-    }
-}
+use crate::error::PuzzleError::{self, InvalidInput};
 
 /// Solve the puzzle!
 ///
 /// Part 1:  Collect all the values into a frequency map, and return the 3 most frequent values multiplied together
 /// Part 2:  Do the same for the 3 least frequent values
-pub(crate) fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
+pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
     let numbers: Vec<u32> = input
         .into_iter()
         .map(|line| line.trim().parse::<u32>())
@@ -60,7 +35,7 @@ pub(crate) fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
     let three_most_common = frequencies.iter().rev().take(3).collect::<Vec<_>>();
 
     let [first_common, second_common, third_common] = three_most_common.as_slice() else {
-        return Err(Invalid(format!(
+        return Err(InvalidInput(format!(
             "Expected 3 or more distinct input values, found {}",
             frequencies.len()
         )));
@@ -81,7 +56,7 @@ pub(crate) fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
     let three_least_common = frequencies.iter().take(3).collect::<Vec<_>>();
 
     let [first_uncommon, second_uncommon, third_uncommon] = three_least_common.as_slice() else {
-        return Err(Invalid(format!(
+        return Err(InvalidInput(format!(
             "Expected 3 or more distinct input values, found {}",
             frequencies.len()
         )));

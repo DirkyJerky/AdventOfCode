@@ -1,3 +1,4 @@
+#![allow(non_snake_case)]
 use std::{
     fs::File,
     io::{BufRead, BufReader},
@@ -6,11 +7,13 @@ use std::{
 
 use clap::Parser;
 
-mod puzzle;
-use puzzle::solve;
-
 mod error;
+mod puzzle;
+mod puzzles;
+
 use error::PuzzleError;
+
+use crate::puzzle::Puzzles;
 
 /// Check if a file exist at the provided path
 fn file_exists(path_str: &str) -> Result<PathBuf, String> {
@@ -26,6 +29,9 @@ fn file_exists(path_str: &str) -> Result<PathBuf, String> {
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
 struct Args {
+    /// Puzzle to invoke
+    #[arg(short, long, value_enum)]
+    puzzle: Puzzles,
     /// File containing puzzle input
     #[arg(short, long, value_parser = file_exists)]
     file: PathBuf,
@@ -41,7 +47,7 @@ fn main() -> Result<(), PuzzleError> {
         .lines()
         .collect::<Result<Vec<_>, _>>()?;
 
-    solve(lines)?;
+    args.puzzle.solve(lines)?;
 
     Ok(())
 }

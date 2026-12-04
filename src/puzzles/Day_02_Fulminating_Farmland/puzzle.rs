@@ -1,4 +1,4 @@
-use crate::error::PuzzleError::{self, Invalid, Unexpected};
+use crate::error::PuzzleError::{self, InvalidInput, UnexpectedSituation};
 
 fn map_index(chr: char) -> Result<i8, PuzzleError> {
     let val = match chr {
@@ -8,19 +8,25 @@ fn map_index(chr: char) -> Result<i8, PuzzleError> {
         'g' => 3,
         'b' => 4,
         'v' => 5,
-        _ => return Err(Invalid(format!("Invalid waypoint char: {}", chr))),
+        _ => return Err(InvalidInput(format!("Invalid waypoint char: {}", chr))),
     };
 
     Ok(val)
+}
+
+pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
+    solution(input)?;
+
+    Ok(())
 }
 
 /// Solve the puzzle!
 ///
 /// Part 1:  Calculate sequential differences in character indexes, starting at 0 and wrapping at 6.
 /// Part 2:  Rearrange the provided sequence to maximize the sequential differences, returning the total.
-pub(crate) fn solve(input: Vec<String>) -> Result<(u32, u32), PuzzleError> {
+fn solution(input: Vec<String>) -> Result<(u32, u32), PuzzleError> {
     let [line] = input.as_slice() else {
-        return Err(Invalid(format!(
+        return Err(InvalidInput(format!(
             "Expected 1 line, found {} lines.",
             input.len()
         )));
@@ -41,8 +47,9 @@ pub(crate) fn solve(input: Vec<String>) -> Result<(u32, u32), PuzzleError> {
                 diff += 6;
             }
 
-            running_total += u32::try_from(diff)
-                .map_err(|_| Unexpected(format!("Unexpected negative diff value: {diff}")))?;
+            running_total += u32::try_from(diff).map_err(|_| {
+                UnexpectedSituation(format!("Unexpected negative diff value: {diff}"))
+            })?;
 
             last_index = idx
         }
@@ -101,7 +108,7 @@ mod tests {
         ];
 
         for (str, val) in expected {
-            assert_eq!(solve(vec![str.to_owned()]).unwrap().0, val);
+            assert_eq!(solution(vec![str.to_owned()]).unwrap().0, val);
         }
     }
 
@@ -115,17 +122,20 @@ mod tests {
         ];
 
         for (str, val) in expected {
-            assert_eq!(solve(vec![str.to_owned()]).unwrap().1, val);
+            assert_eq!(solution(vec![str.to_owned()]).unwrap().1, val);
         }
     }
 
     #[test]
     fn test_bad() {
-        assert_matches!(solve(vec![]), Err(PuzzleError::Invalid(_)));
+        assert_matches!(solve(vec![]), Err(PuzzleError::InvalidInput(_)));
         assert_matches!(
-            solve(vec!["".to_owned(), "".to_owned()]),
-            Err(PuzzleError::Invalid(_))
+            solution(vec!["".to_owned(), "".to_owned()]),
+            Err(PuzzleError::InvalidInput(_))
         );
-        assert_matches!(solve(vec!["a".to_owned()]), Err(PuzzleError::Invalid(_)));
+        assert_matches!(
+            solution(vec!["a".to_owned()]),
+            Err(PuzzleError::InvalidInput(_))
+        );
     }
 }
