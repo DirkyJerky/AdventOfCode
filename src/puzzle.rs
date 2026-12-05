@@ -9,6 +9,7 @@ pub enum Puzzles {
     Day_02_Fulminating_Farmland,
     Day_03_Foggy_Forest,
     Day_04_Perilous_Pier,
+    Day_05_Rhythmic_Factory,
 }
 
 impl Puzzles {
@@ -20,6 +21,7 @@ impl Puzzles {
             }
             Puzzles::Day_03_Foggy_Forest => puzzles::Day_03_Foggy_Forest::solve(input),
             Puzzles::Day_04_Perilous_Pier => puzzles::Day_04_Perilous_Pier::solve(input),
+            Puzzles::Day_05_Rhythmic_Factory => puzzles::Day_05_Rhythmic_Factory::solve(input),
         }
     }
 }
