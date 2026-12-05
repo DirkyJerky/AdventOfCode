@@ -18,17 +18,29 @@ pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
         .map(|button| button.parse())
         .collect::<Result<Vec<_>, _>>()?;
 
-    let sum_all_reachable_numbers: u64 = find_reachable_numbers(available_buttons, 3)?
-        .into_iter()
-        .sum();
+    let sum_all_reachable_numbers_in_three_presses: u64 =
+        find_reachable_numbers(&available_buttons, 3)?
+            .into_iter()
+            .sum();
 
-    println!("Sum of all reachable numbers: {sum_all_reachable_numbers}");
+    println!(
+        "Sum of all reachable numbers in three presses: {sum_all_reachable_numbers_in_three_presses}"
+    );
+
+    let sum_all_reachable_numbers_in_infinite_presses: u64 =
+        find_reachable_numbers(&available_buttons, 9999)?
+            .into_iter()
+            .sum();
+
+    println!(
+        "Sum of all reachable numbers in infinite presses: {sum_all_reachable_numbers_in_infinite_presses}"
+    );
 
     Ok(())
 }
 
 fn find_reachable_numbers(
-    buttons: Vec<Button>,
+    buttons: &Vec<Button>,
     max_presses: usize,
 ) -> Result<HashSet<u64>, PuzzleError> {
     let mut resolved_set = HashSet::new();
@@ -69,25 +81,25 @@ mod tests {
     #[test]
     fn test_find_reachable_numbers() {
         assert_eq!(
-            find_reachable_numbers(vec![], 0).unwrap(),
+            find_reachable_numbers(&vec![], 0).unwrap(),
             HashSet::from([0])
         );
         assert_eq!(
-            find_reachable_numbers(vec![], 1).unwrap(),
+            find_reachable_numbers(&vec![], 1).unwrap(),
             HashSet::from([0])
         );
         assert_eq!(
-            find_reachable_numbers(vec![Button::Digit(1)], 1).unwrap(),
+            find_reachable_numbers(&vec![Button::Digit(1)], 1).unwrap(),
             HashSet::from([0, 1])
         );
         assert_eq!(
-            find_reachable_numbers(vec![Button::Digit(1)], 2).unwrap(),
+            find_reachable_numbers(&vec![Button::Digit(1)], 2).unwrap(),
             HashSet::from([0, 1, 11])
         );
         // Provided example
         assert_eq!(
             find_reachable_numbers(
-                vec![
+                &vec![
                     Button::Digit(9),
                     Button::MultiplyBy(9),
                     Button::DivBy(2),
@@ -102,7 +114,7 @@ mod tests {
         );
         assert_eq!(
             find_reachable_numbers(
-                vec![
+                &vec![
                     Button::Digit(9),
                     Button::MultiplyBy(9),
                     Button::DivBy(2),
@@ -117,7 +129,7 @@ mod tests {
         );
         assert_eq!(
             find_reachable_numbers(
-                vec![
+                &vec![
                     Button::Digit(9),
                     Button::MultiplyBy(9),
                     Button::DivBy(2),
@@ -132,6 +144,24 @@ mod tests {
                 0, 1, 2, 4, 5, 8, 9, 11, 13, 36, 40, 49, 81, 89, 99, 119, 121, 143, 729, 819, 891,
                 999
             ])
+        );
+        // Second example
+        assert_eq!(
+            find_reachable_numbers(
+                &vec![
+                    Button::Digit(9),
+                    Button::MultiplyBy(9),
+                    Button::DivBy(2),
+                    Button::Translate(1, 9),
+                    Button::ToOctal,
+                    Button::Backspace,
+                ],
+                999
+            )
+            .unwrap()
+            .into_iter()
+            .sum::<u64>(),
+            35332647
         );
     }
 }
