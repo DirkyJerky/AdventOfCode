@@ -58,6 +58,9 @@ impl MicrowaveDisplay {
     }
 
     pub fn set_from_value(&mut self, val: u64) {
+        if val > 9999 {
+            return;
+        }
         self.digits = val
             .to_string()
             .chars()
@@ -71,7 +74,9 @@ impl MicrowaveDisplay {
                 if self.digits.as_slice() == [0u8] {
                     self.digits.pop();
                 }
-                self.digits.push(*val);
+                if self.digits.len() <= 3 {
+                    self.digits.push(*val);
+                }
             }
             Button::MultiplyBy(val) => {
                 self.set_from_value(self.as_value()?.checked_mul(*val as u64).ok_or_else(|| {
@@ -128,6 +133,9 @@ mod tests {
             (Button::MultiplyBy(3), 9),
             (Button::DivBy(2), 4),
             (Button::Digit(2), 42),
+            (Button::Digit(2), 422),
+            (Button::Digit(2), 4222),
+            (Button::Digit(2), 4222),
         ];
 
         let mut display = MicrowaveDisplay::new();
