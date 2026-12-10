@@ -1,4 +1,4 @@
-mod grid_lights;
+mod grid;
 mod puzzle;
 
 pub use puzzle::solve;
