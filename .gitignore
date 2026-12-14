@@ -1,7 +1,8 @@
-venv/
+# Python venv
+.venv
+
+# Cargo output
 target/
 
-
-# Added by cargo
-
-/target
+# Puzzle text
+Day_??_*
