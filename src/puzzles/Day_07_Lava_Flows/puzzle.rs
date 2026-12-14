@@ -13,9 +13,17 @@ pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
 
     map.resolve()?;
 
-    let (x, y) = map.get("SHOVEL").unwrap();
+    let shovel = map
+        .get("SHOVEL")
+        .map(|(x, y)| format!("({x},{y})"))
+        .unwrap_or("<not found>".to_owned());
+    let x = map
+        .get("X")
+        .map(|(x, y)| format!("({x},{y})"))
+        .unwrap_or("<not found>".to_owned());
 
-    println!("Shovel coordinates: ({x}, {y})");
+    println!("Shovel coordinates: {shovel}");
+    println!("X coordinates: {x}");
 
     Ok(())
 }
