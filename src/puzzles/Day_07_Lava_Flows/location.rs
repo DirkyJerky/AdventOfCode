@@ -449,7 +449,6 @@ pub struct LocationMap<'a> {
 }
 
 pub struct ResolutionState {
-    total_resolved: usize,
     total_unresolved: usize,
 }
 
@@ -470,7 +469,6 @@ impl<'a> LocationMap<'a> {
 
     pub fn state(&self) -> ResolutionState {
         ResolutionState {
-            total_resolved: self.resolved_locations.len(),
             total_unresolved: self.known_locations.len() - self.resolved_locations.len(),
         }
     }
@@ -564,7 +562,7 @@ impl<'a> LocationMap<'a> {
                     _ => None,
                 })
         {
-            for (id2, relative_to2, x_diff2, y_diff2) in self
+            for (_id2, relative_to2, x_diff2, y_diff2) in self
                 .unresolved_specifications
                 .iter()
                 .filter_map(|rule| match rule {
