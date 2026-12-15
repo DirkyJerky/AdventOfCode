@@ -47,11 +47,17 @@ pub fn solve(input: Vec<String>) -> Result<(), PuzzleError> {
         length,
     } = parse(input)?;
 
-    let mut password_builder = PasswordBuilder::new(seed);
+    let password_builder = PasswordBuilder::new(seed);
 
-    let password = password_builder.build_and_get(start - 1, length);
+    println!(
+        "Password 1: {}",
+        password_builder.get_string(start - 1, length)
+    );
 
-    println!("Password: {password}");
+    println!(
+        "Password 2: {}",
+        password_builder.get_string(100000000000000 + start - 1, length)
+    );
 
     Ok(())
 }

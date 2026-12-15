@@ -1,45 +1,54 @@
+use std::ops::Range;
+
 pub struct PasswordBuilder {
     sequence: Vec<char>,
-    substr_idx: usize,
 }
 
 impl PasswordBuilder {
     pub fn new(seed: String) -> Self {
         Self {
             sequence: seed.chars().collect(),
-            substr_idx: 0,
         }
     }
 
-    pub fn iterate_append(&mut self) {
-        let new_substr: Vec<char> = self.sequence.as_slice()
-            [(self.substr_idx)..(self.substr_idx + self.substr_idx + 1)]
-            .iter()
-            .rev()
-            .copied()
-            .collect();
-
-        self.substr_idx += 1;
-        self.sequence.extend(new_substr.into_iter())
+    pub fn windows(&self) -> impl Iterator<Item = (Range<usize>, Range<usize>)> {
+        let mut tail_index = Some(self.sequence.len());
+        (0..).into_iter().map_while(move |step| {
+            let Some(tail_idx) = tail_index else {
+                return None;
+            };
+            let len = step + 1;
+            let first_range = step..(step + len);
+            let second_range = tail_idx..(tail_idx + len);
+            tail_index = tail_idx.checked_add(len);
+            Some((first_range, second_range))
+        })
     }
 
-    pub fn build_to_length(&mut self, length: usize) {
-        while self.sequence.len() < length {
-            self.iterate_append();
+    pub fn get_char(&self, at: usize) -> char {
+        let mut idx = at;
+
+        let windows = self
+            .windows()
+            .take_while(|(_, range)| range.start <= at)
+            .collect::<Vec<_>>();
+
+        while idx >= self.sequence.len() {
+            let (source, destination) = windows
+                .iter()
+                .find(|(_, range)| range.contains(&idx))
+                .unwrap();
+
+            idx = source.end - 1 - (idx - destination.start);
         }
+
+        self.sequence[idx]
     }
 
-    pub fn build_and_get(&mut self, start: usize, length: usize) -> String {
-        self.build_to_length(start + length);
-        self.sequence.as_slice()[start..(start + length)]
-            .iter()
-            .copied()
+    pub fn get_string(&self, start: usize, length: usize) -> String {
+        (start..(start + length))
+            .map(|idx| self.get_char(idx))
             .collect()
-    }
-
-    #[allow(dead_code)]
-    pub(super) fn buffer(&self) -> String {
-        self.sequence.iter().copied().collect()
     }
 }
 
@@ -49,11 +58,11 @@ mod tests {
 
     #[test]
     fn test_good() {
-        let mut builder = PasswordBuilder::new("ab".to_owned());
-        let expected = ["aba", "abaab", "abaabbaa", "abaabbaaabba"];
-        for expect in expected {
-            builder.iterate_append();
-            assert_eq!(builder.buffer(), expect.to_owned())
-        }
+        let builder = PasswordBuilder::new("ab".to_owned());
+        assert_eq!(builder.get_string(0, 2), "ab".to_owned());
+        assert_eq!(builder.get_string(0, 3), "aba".to_owned());
+        assert_eq!(builder.get_string(0, 5), "abaab".to_owned());
+        assert_eq!(builder.get_string(0, 8), "abaabbaa".to_owned());
+        assert_eq!(builder.get_string(0, 12), "abaabbaaabba".to_owned());
     }
 }
