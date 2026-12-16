@@ -1,8 +1,10 @@
 use std::fmt::Debug;
 
+use itertools::Itertools;
+
 use crate::error::PuzzleError;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Feature {
     Obstacle,
     Open,
@@ -38,21 +40,22 @@ pub enum Direction {
     Down,
 }
 
+impl Direction {
+    pub fn offset(&self) -> (isize, isize) {
+        match self {
+            Direction::Down => (0, 1),
+            Direction::Left => (-1, 0),
+            Direction::Right => (1, 0),
+            Direction::Up => (0, -1),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Connection {
     Connected,
     Maybe,
     NotConnected,
-}
-
-impl Connection {
-    fn connections_min_max(&self) -> (usize, usize) {
-        match self {
-            Connection::Connected => (1, 1),
-            Connection::Maybe => (0, 1),
-            Connection::NotConnected => (0, 0),
-        }
-    }
 }
 
 impl TryFrom<char> for Feature {
@@ -89,6 +92,36 @@ impl Feature {
         }
     }
 
+    pub fn directions(&self) -> Vec<Direction> {
+        match self {
+            Feature::Open | Feature::Obstacle => vec![],
+            Feature::Left_Down => vec![Direction::Left, Direction::Down],
+            Feature::Left_Up => vec![Direction::Left, Direction::Up],
+            Feature::Left_Right => vec![Direction::Left, Direction::Right],
+            Feature::Up_Right => vec![Direction::Up, Direction::Right],
+            Feature::Up_Down => vec![Direction::Up, Direction::Down],
+            Feature::Right_Down => vec![Direction::Right, Direction::Down],
+        }
+    }
+
+    pub fn from_directions(dir1: Direction, dir2: Direction) -> Self {
+        match (dir1, dir2) {
+            (Direction::Left, Direction::Up) | (Direction::Up, Direction::Left) => Self::Left_Up,
+            (Direction::Left, Direction::Right) | (Direction::Right, Direction::Left) => {
+                Self::Left_Right
+            }
+            (Direction::Left, Direction::Down) | (Direction::Down, Direction::Left) => {
+                Self::Left_Down
+            }
+            (Direction::Up, Direction::Right) | (Direction::Right, Direction::Up) => Self::Up_Right,
+            (Direction::Up, Direction::Down) | (Direction::Down, Direction::Up) => Self::Up_Down,
+            (Direction::Right, Direction::Down) | (Direction::Down, Direction::Right) => {
+                Self::Right_Down
+            }
+            _ => panic!("A pipe requires two distinct directions: {dir1:?}, {dir2:?}"),
+        }
+    }
+
     fn connects(&self, direction: Direction) -> Connection {
         match (direction, self) {
             (_, Feature::Open) => Connection::Maybe,
@@ -108,6 +141,70 @@ impl Feature {
         }
     }
 
+    pub fn possible_values(
+        &self,
+        left: Option<Feature>,
+        up: Option<Feature>,
+        right: Option<Feature>,
+        down: Option<Feature>,
+    ) -> Vec<Feature> {
+        if *self != Feature::Open {
+            return vec![*self];
+        }
+
+        let left_connect = left
+            .map(|f| f.connects(Direction::Right))
+            .unwrap_or(Connection::NotConnected);
+        let up_connect = up
+            .map(|f| f.connects(Direction::Down))
+            .unwrap_or(Connection::NotConnected);
+        let right_connect = right
+            .map(|f| f.connects(Direction::Left))
+            .unwrap_or(Connection::NotConnected);
+        let down_connect = down
+            .map(|f| f.connects(Direction::Up))
+            .unwrap_or(Connection::NotConnected);
+
+        let mut must_connect = Vec::with_capacity(4);
+        let mut may_connect = Vec::with_capacity(4);
+
+        for (dir, connect) in [
+            (Direction::Left, left_connect),
+            (Direction::Up, up_connect),
+            (Direction::Right, right_connect),
+            (Direction::Down, down_connect),
+        ] {
+            match connect {
+                Connection::Connected => must_connect.push(dir),
+                Connection::Maybe => may_connect.push(dir),
+                Connection::NotConnected => {}
+            }
+        }
+
+        if must_connect.len() > 2 {
+            vec![]
+        } else if let [dir1, dir2] = must_connect.as_slice() {
+            vec![Feature::from_directions(*dir1, *dir2)]
+        } else if let [dir1] = must_connect.as_slice() {
+            may_connect
+                .into_iter()
+                .map(|dir2| Feature::from_directions(*dir1, dir2))
+                .collect()
+        } else {
+            may_connect
+                .iter()
+                .array_combinations()
+                .filter_map(|[dir1, dir2]| {
+                    if dir1 != dir2 {
+                        Some(Feature::from_directions(*dir1, *dir2))
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        }
+    }
+
     /// Attempt to resolve what this location has to be, according to the value of its neighbors.
     /// Returns Ok(true) if the value was updated from Open to a specific value
     /// Returns Ok(false) if the value was not updated
@@ -123,115 +220,16 @@ impl Feature {
             return Ok(false);
         }
 
-        let left_connects = left
-            .map(|f| f.connects(Direction::Right))
-            .unwrap_or(Connection::NotConnected);
-        let up_connects = up
-            .map(|f| f.connects(Direction::Down))
-            .unwrap_or(Connection::NotConnected);
-        let right_connects = right
-            .map(|f| f.connects(Direction::Left))
-            .unwrap_or(Connection::NotConnected);
-        let down_connects = down
-            .map(|f| f.connects(Direction::Up))
-            .unwrap_or(Connection::NotConnected);
+        let possible_values = self.possible_values(left, up, right, down);
 
-        let (min_conns, max_conns) = [left_connects, up_connects, right_connects, down_connects]
-            .into_iter()
-            .map(|c| c.connections_min_max())
-            .fold((0, 0), |acc, item| (acc.0 + item.0, acc.1 + item.1));
-
-        if max_conns < 2 || min_conns > 2 {
+        if possible_values.is_empty() {
             return Err(PuzzleError::UnexpectedSituation(format!(
-                "Invalid connection range ({min_conns}, {max_conns})"
+                "No connections possible for location"
             )));
         }
 
-        if max_conns == 2 {
-            let new_self = match (left_connects, up_connects, right_connects, down_connects) {
-                (
-                    Connection::Maybe | Connection::Connected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                    Connection::NotConnected,
-                ) => Feature::Left_Up,
-                (
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                ) => Feature::Left_Right,
-                (
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                ) => Feature::Left_Down,
-                (
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                ) => Feature::Up_Right,
-                (
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                ) => Feature::Up_Down,
-                (
-                    Connection::NotConnected,
-                    Connection::NotConnected,
-                    Connection::Maybe | Connection::Connected,
-                    Connection::Maybe | Connection::Connected,
-                ) => Feature::Right_Down,
-                _ => unreachable!(),
-            };
-
-            *self = new_self;
-            Ok(true)
-        } else if min_conns == 2 {
-            let new_self = match (left_connects, up_connects, right_connects, down_connects) {
-                (
-                    Connection::Connected,
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Maybe | Connection::NotConnected,
-                ) => Feature::Left_Up,
-                (
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                ) => Feature::Left_Right,
-                (
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                ) => Feature::Left_Down,
-                (
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                ) => Feature::Up_Right,
-                (
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                ) => Feature::Up_Down,
-                (
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Maybe | Connection::NotConnected,
-                    Connection::Connected,
-                    Connection::Connected,
-                ) => Feature::Right_Down,
-                _ => unreachable!(),
-            };
-
-            *self = new_self;
+        if let [feature] = possible_values.as_slice() {
+            *self = *feature;
             Ok(true)
         } else {
             Ok(false)
