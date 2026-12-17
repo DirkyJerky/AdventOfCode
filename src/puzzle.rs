@@ -15,8 +15,8 @@ pub enum Puzzles {
     Day_08_Word_Pass,
     Day_09_Peaceful_Parlor,
     Day_10_Icy_Expanse,
-    Day_11_Unnamed,
-    Day_12_Unnamed,
+    Day_11_Sprawling_Warehouse,
+    Day_12_Unfathomable_Workshop,
 }
 
 impl Puzzles {
@@ -34,8 +34,12 @@ impl Puzzles {
             Puzzles::Day_08_Word_Pass => puzzles::Day_08_Word_Pass::solve(input),
             Puzzles::Day_09_Peaceful_Parlor => puzzles::Day_09_Peaceful_Parlor::solve(input),
             Puzzles::Day_10_Icy_Expanse => puzzles::Day_10_Icy_Expanse::solve(input),
-            Puzzles::Day_11_Unnamed => puzzles::Day_11_Unnamed::solve(input),
-            Puzzles::Day_12_Unnamed => puzzles::Day_12_Unnamed::solve(input),
+            Puzzles::Day_11_Sprawling_Warehouse => {
+                puzzles::Day_11_Sprawling_Warehouse::solve(input)
+            }
+            Puzzles::Day_12_Unfathomable_Workshop => {
+                puzzles::Day_12_Unfathomable_Workshop::solve(input)
+            }
         }
     }
 }

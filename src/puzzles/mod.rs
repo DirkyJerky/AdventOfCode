@@ -8,5 +8,5 @@ pub mod Day_07_Lava_Flows;
 pub mod Day_08_Word_Pass;
 pub mod Day_09_Peaceful_Parlor;
 pub mod Day_10_Icy_Expanse;
-pub mod Day_11_Unnamed;
-pub mod Day_12_Unnamed;
+pub mod Day_11_Sprawling_Warehouse;
+pub mod Day_12_Unfathomable_Workshop;
