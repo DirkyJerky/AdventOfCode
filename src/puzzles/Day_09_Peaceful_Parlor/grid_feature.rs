@@ -4,6 +4,7 @@ use itertools::Itertools;
 
 use crate::error::PuzzleError;
 
+#[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Feature {
     Obstacle,
