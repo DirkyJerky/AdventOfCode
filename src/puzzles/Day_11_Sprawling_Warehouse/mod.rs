@@ -1,3 +1,4 @@
+mod int_set;
 mod operation;
 mod puzzle;
 
